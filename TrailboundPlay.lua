@@ -1,6 +1,6 @@
 -- Original utility UI; no third-party addon code is embedded.
 ForeverAssistPlay = {}
-ForeverAssistPlay.Version='1.9.14'
+ForeverAssistPlay.Version='1.9.17'
 local P=ForeverAssistPlay
 local account,character,settings
 local function say(s) print('|cffd2b077Trailbound:|r '..s) end
@@ -817,7 +817,7 @@ local function clean(v) if issecretvalue and issecretvalue(v) then return nil en
 local reagentDismissed,reagentHiding=false,false
 local function hideReagentWindow()
  reagentHiding=true
- if reagentPanel then reagentPanel:Hide() end
+ if reagentPanel and not (combat() and reagentPanel.tbProtected) then reagentPanel:Hide() end
  reagentHiding=false
 end
 -- Raise or lower the combined bag by the drawer height by moving its own anchor. The client's bag
@@ -884,7 +884,7 @@ local function reagentSlot(parent,slot)
  local b
  if not combat() then
   local ok,secure=pcall(CreateFrame,'Button',nil,parent,'SecureActionButtonTemplate')
-  if ok and secure then b=secure;b.tbSecure=true;pcall(b.SetAttribute,b,'type2','macro');pcall(b.SetAttribute,b,'macrotext2','/use '..REAGENT_BAG..' '..slot) end
+  if ok and secure then b=secure;b.tbSecure=true;parent.tbProtected=true;pcall(b.SetAttribute,b,'type2','macro');pcall(b.SetAttribute,b,'macrotext2','/use '..REAGENT_BAG..' '..slot) end
  end
  b=b or CreateFrame('Button',nil,parent);b.slot=slot
  b.edge=b:CreateTexture(nil,'BACKGROUND');b.edge:SetAllPoints()
@@ -968,20 +968,25 @@ local function reagentRefresh()
   reagentPanel:EnableMouse(true)
  end
  local window=reagentPanel
- if window:GetParent()~=f then window:SetParent(f) end
- window:SetFrameLevel(f:GetFrameLevel()+1)
+ -- Once the drawer holds secure slot buttons it is a protected frame: it cannot be moved, resized or re-levelled in combat.
+ local locked=combat() and window.tbProtected
+ if not locked then
+  if window:GetParent()~=f then window:SetParent(f) end
+  window:SetFrameLevel(f:GetFrameLevel()+1)
+ end
  local cols=math.max(1,math.min(grid.cols,slots));local rows=math.ceil(slots/cols)
  local x0=grid.minLeft-fl
  local height=rows*grid.rowStep-(grid.rowStep-grid.size)+PADV*2
  -- A drawer flush under the bag, as wide as the bag, with slots in the bag's own columns.
  -- The drawer fits the equipped reagent bag: as wide as its slots when the bag is smaller than a full row,
  -- otherwise as wide as the combined bag.
- window:ClearAllPoints();window:SetPoint('TOPLEFT',f,'BOTTOMLEFT',0,1)
- if cols>=grid.cols then window:SetPoint('TOPRIGHT',f,'BOTTOMRIGHT',0,1)
- else window:SetWidth(math.min(f:GetWidth(),x0*2+cols*grid.colStep-(grid.colStep-grid.size))) end
- window:SetHeight(height);window:Show()
- local lift=height-1
- setLift(f,lift)
+ if not locked then
+  window:ClearAllPoints();window:SetPoint('TOPLEFT',f,'BOTTOMLEFT',0,1)
+  if cols>=grid.cols then window:SetPoint('TOPRIGHT',f,'BOTTOMRIGHT',0,1)
+  else window:SetWidth(math.min(f:GetWidth(),x0*2+cols*grid.colStep-(grid.colStep-grid.size))) end
+  window:SetHeight(height);window:Show()
+  setLift(f,height-1)
+ end
  local art=nativeEmptyArt(f)
  for slot=1,slots do
   local b=reagentButtons[slot] or reagentSlot(window,slot);reagentButtons[slot]=b

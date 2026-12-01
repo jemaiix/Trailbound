@@ -1,5 +1,5 @@
 --------------------------------------------------------------------
--- Trailbound 1.9.14
+-- Trailbound 1.9.17
 --  * Auto-opens vendor (and optionally trainer) gossip
 --  * Auto accepts / turns in quests (skips quests with a reward choice)
 --  * Auto-sells gray junk when a vendor window opens
@@ -21,7 +21,7 @@ local defaults = {
     sparkle = true,
     petReminder = true, sleepingBagReminder = true, audioFollowSystem = true, flightTimer = true, levelTimes = true, levelTimesBackgroundOpacity = 0, craftProfit = true,
     buffs = true, buffsHideCombat = false, buffsHideMounted = true,
-    manaGemReminder = true, poisonReminder = true, ammoReminder = true, autoRepair = false, autoRepairGuild = false, wellFedLeveling = true, lowBagWarning = true, fullBagJunk = true,
+    manaGemReminder = true, craftCooldownReminder = true, poisonReminder = true, ammoReminder = true, autoRepair = false, autoRepairGuild = false, wellFedLeveling = true, lowBagWarning = true, fullBagJunk = true,
     chatClassIcons = true, chatRaceIcons = true, chatCompact = true, chatTight = true, chatCopyLinks = true,
     buffSize = 48, buffTextSize = 14, buffX = 0, buffY = 150,
 }
@@ -714,6 +714,10 @@ local function UpdateReminder()
         if DB.wellFedLeveling~=false then local food=ForeverAssistReminders.WellFedReminder(auras);if food then list[#list+1]=food end end
         if sleeping then list[#list+1]=sleeping end
     end
+    -- Long-cooldown crafts (Mooncloth, Arcanite transmute) are announced in capital cities, where they can be used.
+    if not unlocked and DB.craftCooldownReminder~=false and not UnitIsDeadOrGhost("player") and ForeverAssistReminders.InCapital() then
+        for _, c in ipairs(ForeverAssistReminders.CraftCooldowns()) do list[#list+1]=c end
+    end
     LayoutReminder(list)
 end
 
@@ -1018,12 +1022,13 @@ local function CreateOptions()
     Check(buffOpt,"wellFedLeveling","Missing Well Fed while leveling (below 60)",20,-202,UpdateReminder)
     Check(buffOpt,"poisonReminder","Rogue: apply a poison from your bags when none is on",20,-226,UpdateReminder)
     Check(buffOpt,"ammoReminder","Hunter: low on ammo (fewer than 200)",20,-250,UpdateReminder)
-    Slider(buffOpt, "buffSize", "Icon size", 26, -278, 24, 96, 2, UpdateReminder)
-    Slider(buffOpt, "buffTextSize", "Text size", 26, -322, 8, 12, 1, UpdateReminder)
-    Slider(buffOpt, "buffX", "Position X", 26, -366, -1000, 1000, 5, AnchorReminder)
-    Slider(buffOpt, "buffY", "Position Y", 26, -410, -600, 600, 5, AnchorReminder)
-    unlockButton = Button(buffOpt, "Unlock & move reminder", 26, -448, function() SetUnlocked(not unlocked) end)
-    Button(buffOpt, "Reset position & size", 26, -478, function()
+    Check(buffOpt,"craftCooldownReminder","Capital city: Mooncloth / Arcanite / Salt Shaker ready",20,-274,UpdateReminder)
+    Slider(buffOpt, "buffSize", "Icon size", 26, -300, 24, 96, 2, UpdateReminder)
+    Slider(buffOpt, "buffTextSize", "Text size", 26, -344, 8, 12, 1, UpdateReminder)
+    Slider(buffOpt, "buffX", "Position X", 26, -388, -1000, 1000, 5, AnchorReminder)
+    Slider(buffOpt, "buffY", "Position Y", 26, -432, -600, 600, 5, AnchorReminder)
+    unlockButton = Button(buffOpt, "Unlock & move reminder", 26, -470, function() SetUnlocked(not unlocked) end)
+    Button(buffOpt, "Reset position & size", 26, -500, function()
         DB.buffX, DB.buffY, DB.buffSize, DB.buffTextSize =
             defaults.buffX, defaults.buffY, defaults.buffSize, defaults.buffTextSize
         AnchorReminder()
@@ -1031,8 +1036,8 @@ local function CreateOptions()
         optionsRefresh()
     end)
 
-    Check(buffOpt,"gathering","Gathering tracking reminders",20,-514,UpdateReminder)
-    local note=buffOpt:CreateFontString(nil,"OVERLAY","TrailboundSmall");note:SetPoint("TOPLEFT",22,-557);note:SetWidth(350);note:SetJustifyH("LEFT");note:SetText("Hidden in capital cities. Click buff / tracking icons to cast on yourself. Combat keeps the last safe set until combat ends. Hover for full names. Pet reminders respect petless talents. Sleeping-bag reminders require the item ready to use outdoors. Paladin blessings are automatic.")
+    Check(buffOpt,"gathering","Gathering tracking reminders",20,-536,UpdateReminder)
+    local note=buffOpt:CreateFontString(nil,"OVERLAY","TrailboundSmall");note:SetPoint("TOPLEFT",22,-579);note:SetWidth(350);note:SetJustifyH("LEFT");note:SetText("Hidden in capital cities. Click buff / tracking icons to cast on yourself. Combat keeps the last safe set until combat ends. Hover for full names. Pet reminders respect petless talents. Sleeping-bag reminders require the item ready to use outdoors. Paladin blessings are automatic.")
     buffOpt:SetScript("OnShow",function() optionsRefresh() end)
     buffOpt:SetScript("OnHide",function() if unlocked then SetUnlocked(false) end end)
     local backBuff=Button(buffOpt,"Back to settings",22,-554,function() buffOpt:Hide();opt:Show() end)
@@ -1455,7 +1460,7 @@ SlashCmdList["FOREVERASSIST"] = function(msg)
         ForeverAssistSystems.Camera(value, true)
         return
     end
-    if msg == "version" then Print("Version 1.9.14 | Gameplay "..tostring(ForeverAssistPlay.Version or "old/unversioned").." | Buff rules "..tostring(ForeverAssistBuffRulesVersion or "old/unversioned").." | Bags "..tostring(ForeverAssistSystems.Version or "old/unversioned"))
+    if msg == "version" then Print("Version 1.9.17 | Gameplay "..tostring(ForeverAssistPlay.Version or "old/unversioned").." | Buff rules "..tostring(ForeverAssistBuffRulesVersion or "old/unversioned").." | Bags "..tostring(ForeverAssistSystems.Version or "old/unversioned"))
     elseif msg == "edit" then ForeverAssistLayout.Set(not ForeverAssistLayout.active)
     elseif msg == "gold" then ForeverAssistSystems.GoldReport()
     elseif msg == "audiodebug" then ForeverAssistAudio.Debug()

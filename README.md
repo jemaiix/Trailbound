@@ -214,6 +214,18 @@ When reporting a problem, include your Trailbound version (`/tb version`), the s
 ## 1.9.4
 - Reverted the battleground workarounds that did not help: the square minimap, minimap layout and chat hooks work normally inside battlegrounds/arenas again.
 
+## 1.9.17
+
+- Capital-city cooldown reminder now also covers the Leatherworking Salt Shaker (shown when the shaker is in your bags and off cooldown).
+
+## 1.9.16
+
+- New reminder: in a capital city, a Mooncloth (tailoring) or Transmute: Arcanite Bar (alchemy) icon appears when that cooldown is ready and the character knows the recipe. Recipes are remembered when the profession window is opened. Switch it off in Reminders: "Capital city: Mooncloth / Arcanite Bar cooldown ready".
+
+## 1.9.15
+
+- Reagent drawer: fixed "tried to call the protected function SetFrameLevel()" when opening bags in combat. The drawer holds secure buttons since 1.9.11, which makes it a protected frame, so it is no longer moved, re-levelled or hidden during combat (its contents still update).
+
 ## 1.9.14
 
 - Fixed a Lua syntax error in the chat options text introduced in 1.9.13.

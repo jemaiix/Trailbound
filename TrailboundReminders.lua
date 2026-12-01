@@ -1,5 +1,5 @@
 -- Additional reminder rules. All aura fields come through the restricted-aura guard.
-ForeverAssistReminders={Version='1.9.14'}
+ForeverAssistReminders={Version='1.9.17'}
 local R=ForeverAssistReminders
 local function safe(v) return not issecretvalue or not issecretvalue(v) end
 local abilityCache,selectedCache={},{}
@@ -378,4 +378,82 @@ function R.SleepingBagReminder(auras,enabled)
  if not IsOutdoors or not IsOutdoors() or R.InCapital() or (IsResting and IsResting()) then return end
  local inside=IsInInstance and IsInInstance();if inside then return end
  if bagReady() then return {label=aura and 'Refresh Well-Rested (under 5 minutes)' or 'Gain Well-Rested',shortLabel='Sleep bag',icon=133851} end
+end
+
+-- Cooldown crafts: in a capital city, remind when a long-cooldown craft is ready again.
+-- Mooncloth (tailoring) and Transmute: Arcanite Bar (alchemy). Only for characters that know the recipe.
+local craftCooldowns={
+ {spell=18560,item=14342,label='Mooncloth ready',short='Mooncloth',fallbackIcon=132895},
+ {spell=17187,item=12360,label='Arcanite Bar transmute ready',short='Arcanite',fallbackIcon=135811},
+}
+local recipeSeen={}
+local function playerKey() local name=UnitName and UnitName('player');return name or '?' end
+local function craftStore()
+ local s=ForeverAssistPlay and ForeverAssistPlay.Settings and ForeverAssistPlay.Settings()
+ if type(s)~='table' then return {} end
+ s.knownCrafts=s.knownCrafts or {};s.knownCrafts[playerKey()]=s.knownCrafts[playerKey()] or {}
+ return s.knownCrafts[playerKey()]
+end
+-- Recipes are not always in the spellbook, so they are also read from the profession window whenever it opens.
+function R.ScanRecipes()
+ local store=craftStore()
+ for _,c in ipairs(craftCooldowns) do
+  local name=spellName(c.spell)
+  if C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo then
+   local ok,info=pcall(C_TradeSkillUI.GetRecipeInfo,c.spell)
+   if ok and type(info)=='table' and safe(info) and info.learned then store[c.spell]=true end
+  end
+  if name then
+   for _,pair in ipairs({{GetNumTradeSkills,GetTradeSkillInfo},{GetNumCrafts,GetCraftInfo}}) do
+    local count,info=pair[1],pair[2]
+    if count and info then
+     local ok,n=pcall(count)
+     if ok and safe(n) and type(n)=='number' then for i=1,n do
+      local got,recipe=pcall(info,i)
+      if got and safe(recipe) and recipe==name then store[c.spell]=true;break end
+     end end
+    end
+   end
+  end
+ end
+end
+local scanEvents=CreateFrame('Frame')
+for _,event in ipairs({'TRADE_SKILL_SHOW','TRADE_SKILL_UPDATE','TRADE_SKILL_LIST_UPDATE','CRAFT_SHOW','NEW_RECIPE_LEARNED'}) do pcall(scanEvents.RegisterEvent,scanEvents,event) end
+scanEvents:SetScript('OnEvent',function() if C_Timer then C_Timer.After(.3,function() pcall(R.ScanRecipes) end) else pcall(R.ScanRecipes) end end)
+local function cooldownReady(id)
+ local start,duration
+ if C_Spell and C_Spell.GetSpellCooldown then
+  local ok,info=pcall(C_Spell.GetSpellCooldown,id)
+  if ok and type(info)=='table' and safe(info) then start,duration=info.startTime,info.duration end
+ elseif GetSpellCooldown then
+  local ok,a,b=pcall(GetSpellCooldown,id);if ok then start,duration=a,b end
+ end
+ if type(start)~='number' or type(duration)~='number' or not safe(start) or not safe(duration) then return false end
+ return duration<=1.5 or start+duration<=GetTime()
+end
+local SALT_SHAKER=15846
+-- The Salt Shaker is an item: its cooldown belongs to the item, which has to be in the bags.
+local function saltShakerReady()
+ local count=C_Item and C_Item.GetItemCount or GetItemCount
+ if not count then return false end
+ local ok,n=pcall(count,SALT_SHAKER,false);if not ok or not safe(n) or type(n)~='number' or n<=0 then return false end
+ local start,duration
+ if C_Item and C_Item.GetItemCooldown then local got,a,b=pcall(C_Item.GetItemCooldown,SALT_SHAKER);if got then start,duration=a,b end
+ elseif GetItemCooldown then local got,a,b=pcall(GetItemCooldown,SALT_SHAKER);if got then start,duration=a,b end end
+ if type(start)~='number' or type(duration)~='number' or not safe(start) or not safe(duration) then return false end
+ return duration<=1.5 or start+duration<=GetTime()
+end
+function R.CraftCooldowns()
+ local list={}
+ local store=craftStore()
+ if saltShakerReady() then
+  list[#list+1]={label='Salt Shaker ready',shortLabel='Salt',icon=(C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(SALT_SHAKER)) or 134334}
+ end
+ for _,c in ipairs(craftCooldowns) do
+  if (known(c.spell) or store[c.spell]) and cooldownReady(c.spell) then
+   local icon=C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(c.item) or c.fallbackIcon
+   list[#list+1]={label=c.label,shortLabel=c.short,icon=icon or c.fallbackIcon}
+  end
+ end
+ return list
 end

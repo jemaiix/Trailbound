@@ -1,4 +1,4 @@
-ForeverAssistChat={Version='1.9.14'}
+ForeverAssistChat={Version='1.9.17'}
 local C=ForeverAssistChat
 local settings,options,copyWindow,copyBox
 local identities,wrapped={},{ }
