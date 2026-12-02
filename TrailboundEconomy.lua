@@ -1,5 +1,5 @@
 -- Read-only market observations and conservative, per-craft estimates.
-ForeverAssistEconomy={Version='1.9.17'}
+ForeverAssistEconomy={Version='1.9.18'}
 local E=ForeverAssistEconomy
 local account,settings,options
 local panels,hooks={},{}

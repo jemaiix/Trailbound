@@ -214,6 +214,10 @@ When reporting a problem, include your Trailbound version (`/tb version`), the s
 ## 1.9.4
 - Reverted the battleground workarounds that did not help: the square minimap, minimap layout and chat hooks work normally inside battlegrounds/arenas again.
 
+## 1.9.18
+
+- Reagent drawer: right-click (sell at a vendor, use, post) now works. The slot buttons only listened for mouse-up, but the game acts on mouse-down by default, so the click was never delivered. They now listen to both and use the secure item action for the slot.
+
 ## 1.9.17
 
 - Capital-city cooldown reminder now also covers the Leatherworking Salt Shaker (shown when the shaker is in your bags and off cooldown).

@@ -1,6 +1,6 @@
 -- Original utility UI; no third-party addon code is embedded.
 ForeverAssistPlay = {}
-ForeverAssistPlay.Version='1.9.17'
+ForeverAssistPlay.Version='1.9.18'
 local P=ForeverAssistPlay
 local account,character,settings
 local function say(s) print('|cffd2b077Trailbound:|r '..s) end
@@ -884,7 +884,7 @@ local function reagentSlot(parent,slot)
  local b
  if not combat() then
   local ok,secure=pcall(CreateFrame,'Button',nil,parent,'SecureActionButtonTemplate')
-  if ok and secure then b=secure;b.tbSecure=true;parent.tbProtected=true;pcall(b.SetAttribute,b,'type2','macro');pcall(b.SetAttribute,b,'macrotext2','/use '..REAGENT_BAG..' '..slot) end
+  if ok and secure then b=secure;b.tbSecure=true;parent.tbProtected=true;pcall(b.SetAttribute,b,'type2','item');pcall(b.SetAttribute,b,'item2',REAGENT_BAG..' '..slot) end
  end
  b=b or CreateFrame('Button',nil,parent);b.slot=slot
  b.edge=b:CreateTexture(nil,'BACKGROUND');b.edge:SetAllPoints()
@@ -892,7 +892,8 @@ local function reagentSlot(parent,slot)
  b.icon=b:CreateTexture(nil,'ARTWORK');b.icon:SetPoint('TOPLEFT',2,-2);b.icon:SetPoint('BOTTOMRIGHT',-2,2)
  b.countText=b:CreateFontString(nil,'OVERLAY','NumberFontNormal');b.countText:SetPoint('BOTTOMRIGHT',-3,3)
  b.cooldown=CreateFrame('Cooldown',nil,b,'CooldownFrameTemplate');b.cooldown:SetAllPoints(b.icon)
- b:RegisterForClicks('LeftButtonUp','RightButtonUp');b:RegisterForDrag('LeftButton')
+ -- Secure buttons act on key-down or key-up depending on the player's setting, so both phases are registered.
+ b:RegisterForClicks('AnyUp','AnyDown');b:RegisterForDrag('LeftButton')
  b:HookScript('OnClick',reagentClick);b:SetScript('OnDragStart',function(self) if not combat() then pcall(C_Container.PickupContainerItem,REAGENT_BAG,self.slot) end end)
  b:SetScript('OnReceiveDrag',function(self) if not combat() then pcall(C_Container.PickupContainerItem,REAGENT_BAG,self.slot) end end)
  b:SetScript('OnEnter',reagentTooltip);b:SetScript('OnLeave',function() GameTooltip:Hide() end)
