@@ -1,5 +1,5 @@
 --------------------------------------------------------------------
--- Trailbound 1.9.41
+-- Trailbound 1.9.43
 --  * Auto-opens vendor (and optionally trainer) gossip
 --  * Auto accepts / turns in quests (skips quests with a reward choice)
 --  * Auto-sells gray junk when a vendor window opens
@@ -1063,12 +1063,12 @@ local function CreateOptions()
         local dirs={'auto','right','left','up','down'}
         local names={auto='Automatic',right='Right',left='Left',up='Up',down='Down'}
         local dirButton=CreateFrame('Button',nil,pvp,'UIPanelButtonTemplate');dirButton:SetPoint('TOPLEFT',0,-423);dirButton:SetSize(240,24)
-        local function dirText() dirButton:SetText('Swap pop-up opens: '..(names[DB.flyoutDir or 'auto'] or 'Automatic')) end
+        local function dirText() dirButton:SetText('Pinned pop-up opens: '..(names[DB.flyoutDir or 'auto'] or 'Automatic')) end
         dirButton:SetScript('OnClick',function() local cur=1;for i,d in ipairs(dirs) do if d==(DB.flyoutDir or 'auto') then cur=i end end;DB.flyoutDir=dirs[cur%#dirs+1];dirText() end)
         refreshers[#refreshers+1]=dirText
         Slider(pvp,"pinSize","Pinned window size",262,-423,32,96,2,function() ForeverAssistCharacter.ApplyPinSize() end)
     end
-    label(pvp,'Item levels appear on each item, your equipped average item level sits under your level, and enchants are listed beside each item. Items that can be enchanted (including necks) but are not show a red "No enchant" at maximum level. Hover an equipped item to see matching items from your bags and click one to equip it (queued during combat; the first entry unequips). Alt+right-click an equipped slot to pin it as its own small window: drag it, and windows snap together. Right-click a pinned window to set its own size and pop-up side (the settings above are the defaults); Alt+right-click it to close.',2,-458,470)
+    label(pvp,'Item levels appear on each item, your equipped average item level sits under your level, and enchants are listed beside each item. Items that can be enchanted (including necks) but are not show a red "No enchant" at maximum level. Hover an equipped item to see matching items from your bags and click one to equip it (queued during combat; the first entry unequips). Alt+right-click an equipped slot to pin it as its own small window: drag it, and windows snap together. Right-click a pinned window to set its own size and pop-up side (the settings above are the defaults for pinned windows; the character window itself always opens its pop-up toward the middle); Alt+right-click it to close.',2,-458,470)
     local searchPage=CreateFrame("Frame","ForeverAssistSearchResults",opt);searchPage:SetSize(500,465);searchPage:SetPoint("TOPLEFT",216,-83);searchPage:Hide()
     sections['search']=searchPage;searchPage.journalTitle='Search results'
     label(searchPage,'Search results',0,0,490,"TrailboundTitle")
@@ -1471,7 +1471,7 @@ SlashCmdList["FOREVERASSIST"] = function(msg)
         ForeverAssistSystems.Camera(value, true)
         return
     end
-    if msg == "version" then Print("Version 1.9.41 | Gameplay "..tostring(ForeverAssistPlay.Version or "old/unversioned").." | Buff rules "..tostring(ForeverAssistBuffRulesVersion or "old/unversioned").." | Bags "..tostring(ForeverAssistSystems.Version or "old/unversioned"))
+    if msg == "version" then Print("Version 1.9.43 | Gameplay "..tostring(ForeverAssistPlay.Version or "old/unversioned").." | Buff rules "..tostring(ForeverAssistBuffRulesVersion or "old/unversioned").." | Bags "..tostring(ForeverAssistSystems.Version or "old/unversioned"))
     elseif msg == "edit" then ForeverAssistLayout.Set(not ForeverAssistLayout.active)
     elseif msg == "gold" then ForeverAssistSystems.GoldReport()
     elseif msg == "audiodebug" then ForeverAssistAudio.Debug()

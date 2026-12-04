@@ -1,7 +1,7 @@
 -- Character window (C): item level on every equipped item, your average equipped item level,
 -- and the enchant on each item (or a red "No enchant" for slots that can be enchanted).
 -- Everything is drawn on the existing character frame; there is no separate window.
-ForeverAssistCharacter={Version='1.9.41'}
+ForeverAssistCharacter={Version='1.9.43'}
 local C=ForeverAssistCharacter
 local function cfg() return ForeverAssistPlay and ForeverAssistPlay.Settings and ForeverAssistPlay.Settings() or {} end
 local function safe(v) return not issecretvalue or not issecretvalue(v) end
@@ -389,14 +389,16 @@ function C.ShowFlyout(button)
  flyout:SetSize(12+perRow*38-2,12+rows*38-2)
  flyout:ClearAllPoints()
  -- Direction: chosen in the settings; Auto opens toward the middle of the character window, or toward the roomier side for pinned windows.
- local dir=button.ownDir or cfg().flyoutDir or 'auto'
+ -- Direction settings only apply to pinned windows; the character window's own slots always open toward the middle.
+ local dir=button.slotId and (button.ownDir or cfg().flyoutDir) or 'auto'
  if dir=='auto' then
   if button.slotId then
    local x=button:GetCenter()
    dir=(x and x<(UIParent:GetWidth()/2)) and 'right' or 'left'
   else
+   if slotId==16 or slotId==17 or slotId==18 then dir='up' end
    local right=slotId==1 or slotId==2 or slotId==3 or slotId==15 or slotId==5 or slotId==4 or slotId==9 or slotId==19 or slotId==16 or slotId==17
-   dir=right and 'right' or 'left'
+   if dir~='up' then dir=right and 'right' or 'left' end
   end
  end
  if dir=='right' then flyout:SetPoint('TOPLEFT',button,'TOPRIGHT',4,0)

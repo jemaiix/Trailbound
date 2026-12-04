@@ -214,6 +214,14 @@ When reporting a problem, include your Trailbound version (`/tb version`), the s
 ## 1.9.4
 - Reverted the battleground workarounds that did not help: the square minimap, minimap layout and chat hooks work normally inside battlegrounds/arenas again.
 
+## 1.9.43
+
+- Character window: the swap pop-up for the main hand, off hand and ranged slots now opens upward instead of to the side.
+
+## 1.9.42
+
+- The swap pop-up direction setting now only applies to pinned windows. The character window's own slots always open the pop-up toward the middle, as before.
+
 ## 1.9.41
 
 - Right-click a pinned slot window for a small menu with its own size slider and pop-up side (Same as settings / Automatic / Right / Left / Up / Down). The settings page values are now the defaults for windows that have no setting of their own. The settings page also explains pinning and these options.

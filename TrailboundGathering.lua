@@ -1,5 +1,5 @@
 -- Live minimap-tooltip observations only; never enumerate hidden world objects.
-ForeverAssistGathering={Version='1.9.41'}
+ForeverAssistGathering={Version='1.9.43'}
 local G=ForeverAssistGathering
 local settings,character,options
 local icons,glows={},{}

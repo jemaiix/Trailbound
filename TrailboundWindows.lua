@@ -1,5 +1,5 @@
 -- Move standard panels without tainting Blizzard's native show/hide decisions.
-ForeverAssistWindows={Version='1.9.41'}
+ForeverAssistWindows={Version='1.9.43'}
 local W=ForeverAssistWindows
 local character
 local frames={}
