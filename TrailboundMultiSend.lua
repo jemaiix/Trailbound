@@ -1,6 +1,6 @@
 -- Right-click an item in your bags while a trade or the mail send tab is open: click the same spot again
 -- and the next copy of that item is added too, so you do not have to hunt for each stack.
-ForeverAssistMultiSend={Version='1.9.43'}
+ForeverAssistMultiSend={Version='1.9.49'}
 local M=ForeverAssistMultiSend
 local function cfg() return ForeverAssistPlay and ForeverAssistPlay.Settings and ForeverAssistPlay.Settings() or {} end
 local function safe(v) return not issecretvalue or not issecretvalue(v) end

@@ -1,7 +1,7 @@
 -- Character window (C): item level on every equipped item, your average equipped item level,
 -- and the enchant on each item (or a red "No enchant" for slots that can be enchanted).
 -- Everything is drawn on the existing character frame; there is no separate window.
-ForeverAssistCharacter={Version='1.9.43'}
+ForeverAssistCharacter={Version='1.9.49'}
 local C=ForeverAssistCharacter
 local function cfg() return ForeverAssistPlay and ForeverAssistPlay.Settings and ForeverAssistPlay.Settings() or {} end
 local function safe(v) return not issecretvalue or not issecretvalue(v) end
@@ -181,6 +181,13 @@ local EQUIP_SLOTS={
  INVTYPE_THROWN={18},INVTYPE_RELIC={18},INVTYPE_TABARD={19},
 }
 local flyout,flyButtons,flyOwner
+local function setCooldown(cd,start,duration,enable)
+ if not cd then return end
+ local ok=pcall(function()
+  if start and duration and safe(start) and safe(duration) and start>0 and duration>0 and enable~=0 then cd:SetCooldown(start,duration) else cd:Clear() end
+ end)
+ if not ok then pcall(cd.Clear,cd) end
+end
 local queued={}  -- [slotId]={link=...} waiting for combat to end
 local function slotButton(slotId)
  for _,name in ipairs(SLOTS) do local b=_G['Character'..name..'Slot'];if b and b:GetID()==slotId then return b end end
@@ -333,6 +340,7 @@ local function flyButton(i)
  b:SetBackdrop({bgFile='Interface/Buttons/WHITE8X8',edgeFile='Interface/Buttons/WHITE8X8',edgeSize=1});b:SetBackdropColor(.04,.035,.03,.9)
  b.icon=b:CreateTexture(nil,'ARTWORK');b.icon:SetPoint('TOPLEFT',2,-2);b.icon:SetPoint('BOTTOMRIGHT',-2,2);b.icon:SetTexCoord(.07,.93,.07,.93)
  b.level=b:CreateFontString(nil,'OVERLAY');b.level:SetFont(STANDARD_TEXT_FONT,11,'OUTLINE');b.level:SetPoint('BOTTOM',0,2)
+ b.cd=CreateFrame('Cooldown',nil,b,'CooldownFrameTemplate');b.cd:SetAllPoints(b.icon);b.cd:SetHideCountdownNumbers(false)
  b.hl=b:CreateTexture(nil,'HIGHLIGHT');b.hl:SetAllPoints();b.hl:SetTexture('Interface/Buttons/ButtonHilight-Square');b.hl:SetBlendMode('ADD')
  b:RegisterForClicks('LeftButtonUp')
  b:SetScript('OnEnter',function(self)
@@ -378,6 +386,11 @@ function C.ShowFlyout(button)
   local b=flyButton(i)
   b.bag,b.slot,b.target,b.link,b.unequip=item.bag,item.slot,slotId,item.link,item.unequip
   b.icon:SetDesaturated(item.unequip and true or false)
+  if item.unequip then setCooldown(b.cd) else
+   local getCd=C_Container and C_Container.GetContainerItemCooldown or GetContainerItemCooldown
+   local okC,st,du,en=pcall(getCd,item.bag,item.slot)
+   if okC then setCooldown(b.cd,st,du,en) else setCooldown(b.cd) end
+  end
   b:ClearAllPoints();b:SetPoint('TOPLEFT',flyout,'TOPLEFT',6+((i-1)%perRow)*38,-6-math.floor((i-1)/perRow)*38)
   b.icon:SetTexture(item.icon or 134400)
   local color=ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality]
@@ -439,6 +452,7 @@ local function refreshPin(pin)
  if color then pin:SetBackdropBorderColor(color.r,color.g,color.b,1) else pin:SetBackdropBorderColor(.45,.4,.35,1) end
  local lvl=link and safe(link) and itemLevel(link)
  pin.level:SetText(lvl or '')
+ do local okC,st,du,en=pcall(GetInventoryItemCooldown,'player',slotId);if okC and tex then setCooldown(pin.cd,st,du,en) else setCooldown(pin.cd) end end
  if color then pin.level:SetTextColor(color.r,color.g,color.b) else pin.level:SetTextColor(1,1,1) end
 end
 local function savePin(pin)
@@ -483,6 +497,7 @@ local function makePin(slotId,x,y,ownSize,ownDir)
  pin:SetBackdrop({bgFile='Interface/Buttons/WHITE8X8',edgeFile='Interface/Buttons/WHITE8X8',edgeSize=2});pin:SetBackdropColor(.04,.035,.03,.95)
  pin.icon=pin:CreateTexture(nil,'ARTWORK');pin.icon:SetPoint('TOPLEFT',3,-3);pin.icon:SetPoint('BOTTOMRIGHT',-3,3);pin.icon:SetTexCoord(.07,.93,.07,.93)
  pin.level=pin:CreateFontString(nil,'OVERLAY');pin.level:SetFont(STANDARD_TEXT_FONT,11,'OUTLINE');pin.level:SetPoint('BOTTOM',0,4)
+ pin.cd=CreateFrame('Cooldown',nil,pin,'CooldownFrameTemplate');pin.cd:SetAllPoints(pin.icon);pin.cd:SetHideCountdownNumbers(false)
  pin.hl=pin:CreateTexture(nil,'HIGHLIGHT');pin.hl:SetAllPoints();pin.hl:SetTexture('Interface/Buttons/ButtonHilight-Square');pin.hl:SetBlendMode('ADD')
  pin:SetMovable(true);pin:RegisterForDrag('LeftButton');pin:RegisterForClicks('RightButtonUp')
  pin:SetScript('OnDragStart',function(self) if InCombatLockdown() then return end;GameTooltip:Hide();if flyout then flyout:Hide() end;self:StartMoving() end)
@@ -559,7 +574,7 @@ function C.RestorePins()
  for slotId,pos in pairs(pinStore()) do if type(slotId)=='number' and type(pos)=='table' then makePin(slotId,pos.x,pos.y,pos.size,pos.dir) end end
 end
 local pinEvents=CreateFrame('Frame')
-for _,e in ipairs({'PLAYER_ENTERING_WORLD','PLAYER_EQUIPMENT_CHANGED','UNIT_INVENTORY_CHANGED','GET_ITEM_INFO_RECEIVED'}) do pcall(pinEvents.RegisterEvent,pinEvents,e) end
+for _,e in ipairs({'PLAYER_ENTERING_WORLD','PLAYER_EQUIPMENT_CHANGED','UNIT_INVENTORY_CHANGED','GET_ITEM_INFO_RECEIVED','SPELL_UPDATE_COOLDOWN','BAG_UPDATE_COOLDOWN','ACTIONBAR_UPDATE_COOLDOWN'}) do pcall(pinEvents.RegisterEvent,pinEvents,e) end
 pinEvents:SetScript('OnEvent',function(_,event)
  if event=='PLAYER_ENTERING_WORLD' then C.RestorePins() else C.RefreshPins() end
 end)

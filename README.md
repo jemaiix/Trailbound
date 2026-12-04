@@ -214,6 +214,30 @@ When reporting a problem, include your Trailbound version (`/tb version`), the s
 ## 1.9.4
 - Reverted the battleground workarounds that did not help: the square minimap, minimap layout and chat hooks work normally inside battlegrounds/arenas again.
 
+## 1.9.49
+
+- TSM window hiding reworked: only the matching Blizzard window is faded (a TSM mail window no longer hides the profession window; the kind is read from the TSM window's tab labels), and a Blizzard window is hidden the moment it opens instead of flashing for a moment first (it is released after under a second if no TSM window appears).
+
+## 1.9.48
+
+- TSM window hiding: every frame is now checked on its own with error protection. A single frame the game restricts (secret name or size) used to abort the whole search, which stopped the feature and the `/tb tsmdebug` output. `/tb tsmdebug` now also prints the last error and how many frames it scanned.
+
+## 1.9.47
+
+- TSM window detection fixed: the "WoW UI" text is a label inside the button, so the search now reads labels as well as button text and looks deeper. The Blizzard window is kept faded on every tick (in case the game resets it), and the feature no longer depends on the addon name being detected.
+
+## 1.9.46
+
+- TSM windows are now also recognised by the "WoW UI" button in their title bar (their frames are not reliably named), so the Blizzard profession/auction/mail window fades while a TSM window is open. `/tb tsmdebug` reports what it found.
+
+## 1.9.45
+
+- While a TradeSkillMaster window (auction, crafting or mailing) is open, the matching Blizzard window is made invisible (not closed, since TSM needs it underneath), so you do not see two of them. Anything Trailbound adds inside those windows fades with them. TSM windows are recognised by their frame names; `/tb tsmdebug` lists what it sees and `/tb tsmhide` turns the feature off.
+
+## 1.9.44
+
+- Pinned slot windows now show the item's cooldown (spiral and countdown, e.g. a trinket on cooldown), and the swap pop-up shows cooldowns on the items from your bags too.
+
 ## 1.9.43
 
 - Character window: the swap pop-up for the main hand, off hand and ranged slots now opens upward instead of to the side.

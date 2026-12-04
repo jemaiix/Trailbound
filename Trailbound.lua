@@ -1,5 +1,5 @@
 --------------------------------------------------------------------
--- Trailbound 1.9.43
+-- Trailbound 1.9.49
 --  * Auto-opens vendor (and optionally trainer) gossip
 --  * Auto accepts / turns in quests (skips quests with a reward choice)
 --  * Auto-sells gray junk when a vendor window opens
@@ -12,7 +12,7 @@
 --------------------------------------------------------------------
 local DB, characterDB
 local defaults = {
-    gossipVendor = true, gossipTrainer = false, gossipBank = true, gossipTaxi = true, fishSpace = false, fishLure = true, fishSounds = true, pvpTabPlayers = true, bgRelease = false, charItemLevel = true, charFlyout = true, pinSize = 44, flyoutDir = 'auto', multiSend = true, levelPath = true, charEnchants = true, compactMinimap = true, mailPrefill = true, customBag = false,
+    gossipVendor = true, gossipTrainer = false, gossipBank = true, gossipTaxi = true, fishSpace = false, fishLure = true, fishSounds = true, pvpTabPlayers = true, bgRelease = false, charItemLevel = true, charFlyout = true, pinSize = 44, flyoutDir = 'auto', multiSend = true, tsmHide = true, levelPath = true, charEnchants = true, compactMinimap = true, mailPrefill = true, customBag = false,
     acceptQuests = true, turnInQuests = true,
     sellJunk = true, junkReport = true,
     fsr = true, fsrScale = 1,
@@ -1471,7 +1471,7 @@ SlashCmdList["FOREVERASSIST"] = function(msg)
         ForeverAssistSystems.Camera(value, true)
         return
     end
-    if msg == "version" then Print("Version 1.9.43 | Gameplay "..tostring(ForeverAssistPlay.Version or "old/unversioned").." | Buff rules "..tostring(ForeverAssistBuffRulesVersion or "old/unversioned").." | Bags "..tostring(ForeverAssistSystems.Version or "old/unversioned"))
+    if msg == "version" then Print("Version 1.9.49 | Gameplay "..tostring(ForeverAssistPlay.Version or "old/unversioned").." | Buff rules "..tostring(ForeverAssistBuffRulesVersion or "old/unversioned").." | Bags "..tostring(ForeverAssistSystems.Version or "old/unversioned"))
     elseif msg == "edit" then ForeverAssistLayout.Set(not ForeverAssistLayout.active)
     elseif msg == "gold" then ForeverAssistSystems.GoldReport()
     elseif msg == "audiodebug" then ForeverAssistAudio.Debug()
@@ -1499,6 +1499,8 @@ SlashCmdList["FOREVERASSIST"] = function(msg)
     elseif msg == "pathdebug" then ForeverAssistPaths.Debug()
     elseif msg == "flyoutdebug" then ForeverAssistCharacter.FlyoutDebug()
     elseif msg == "multisend" then Toggle("multiSend", "Repeat right-click adds the next copy in trade and mail", function() end)
+    elseif msg == "tsmdebug" then ForeverAssistTSM.Debug()
+    elseif msg == "tsmhide" then Toggle("tsmHide", "Hide Blizzard windows while a TSM window is open", function() end)
     elseif msg == "path" then Toggle("levelPath", "Leveling path beside the talent window", function() ForeverAssistPaths.Refresh() end)
     elseif msg == "ilvl" then ForeverAssistCharacter.Debug()
     elseif msg == "names" then ForeverAssistNameDebug();ForeverAssistRealmDebug()
