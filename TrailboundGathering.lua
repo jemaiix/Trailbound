@@ -1,5 +1,5 @@
 -- Live minimap-tooltip observations only; never enumerate hidden world objects.
-ForeverAssistGathering={Version='1.9.18'}
+ForeverAssistGathering={Version='1.9.41'}
 local G=ForeverAssistGathering
 local settings,character,options
 local icons,glows={},{}
@@ -263,6 +263,58 @@ function G.ApplySettings()
  if settings().gatherSparkles==false then hideGlows()end
  G.Present()
 end
+-- Sparkle effect: a ring of lights chasing around the object, orbiting sparks, twinkling stars and a pulse that radiates outwards.
+local RING,SPARKS,STARS,TAU=28,8,4,math.pi*2
+local COLORS={gather={1,.9,.45},quest={.45,.85,1}}
+local function sparkleOffset() local v=settings and settings().gatherSparkleOffset;return type(v)=='number' and v or -45 end
+local function makeGlow(plate)
+ local glow=CreateFrame('Frame');glow:SetParent(plate);glow:SetSize(150,150);glow:EnableMouse(false)
+ local function tex(path,w,h) local t=glow:CreateTexture(nil,'OVERLAY');t:SetTexture(path);t:SetSize(w,h);if t.SetBlendMode then t:SetBlendMode('ADD')end;return t end
+ glow.pulse=tex('Interface/Cooldown/ping4',60,60)
+ glow.ring,glow.sparks,glow.stars={}, {}, {}
+ for i=1,RING do glow.ring[i]=tex('Interface/Cooldown/star4',8,8) end
+ for i=1,SPARKS do glow.sparks[i]=tex('Interface/CastingBar/UI-CastingBar-Spark',12,22) end
+ for i=1,STARS do glow.stars[i]=tex('Interface/Cooldown/star4',20,20) end
+ glow:SetScript('OnUpdate',function(self,dt)
+  if combat()then self:Hide();return end
+  self.wait=(self.wait or 0)+dt;if self.wait<.033 then return end;self.wait=0
+  local now=GetTime()
+  local c=COLORS[self.kind or 'gather'] or COLORS.gather
+  if self.coloredFor~=self.kind then
+   self.coloredFor=self.kind
+   for _,t in ipairs(self.ring)do t:SetVertexColor(c[1],c[2],c[3])end
+   for _,t in ipairs(self.sparks)do t:SetVertexColor(c[1],c[2],c[3])end
+   for _,t in ipairs(self.stars)do t:SetVertexColor(1,1,1)end
+   self.pulse:SetVertexColor(c[1],c[2],c[3])
+  end
+  local radius=36
+  -- The ring: a bright head travels around the circle with a fading tail.
+  for i,t in ipairs(self.ring)do
+   local angle=(i/RING)*TAU
+   local tail=((now*2.2)-angle)%TAU/TAU
+   local bright=(1-tail)^2
+   t:ClearAllPoints();t:SetPoint('CENTER',self,'CENTER',math.cos(angle)*radius,math.sin(angle)*radius)
+   t:SetSize(5+9*bright,5+9*bright);t:SetAlpha(.12+.88*bright)
+  end
+  -- Sparks orbit the other way, a little further out.
+  for i,t in ipairs(self.sparks)do
+   local angle=-now*1.1+i*TAU/SPARKS
+   t:ClearAllPoints();t:SetPoint('CENTER',self,'CENTER',math.cos(angle)*(radius+11),math.sin(angle)*(radius+11))
+   t:SetAlpha(.35+.65*(1+math.sin(now*3+i*1.7))/2)
+  end
+  -- Four stars twinkle on the ring.
+  for i,t in ipairs(self.stars)do
+   local angle=now*.5+i*TAU/STARS
+   t:ClearAllPoints();t:SetPoint('CENTER',self,'CENTER',math.cos(angle)*(radius+4),math.sin(angle)*(radius+4))
+   t:SetAlpha(math.max(0,math.sin(now*2.6+i*1.9))^2)
+   if t.SetRotation then t:SetRotation(now+i)end
+  end
+  -- A soft pulse radiates outwards.
+  local phase=(now%1.6)/1.6
+  self.pulse:ClearAllPoints();self.pulse:SetPoint('CENTER',self,'CENTER',0,0);self.pulse:SetSize(40+105*phase,40+105*phase);self.pulse:SetAlpha((1-phase)*.8)
+ end)
+ return glow
+end
 function G.Sparkles()
  if not settings or combat()or settings().gatherSparkles==false or not C_NamePlate or not C_NamePlate.GetNamePlates or not UnitIsGameObject then hideGlows();return end
  local seen={}
@@ -272,19 +324,20 @@ function G.Sparkles()
    local unit=plate.namePlateUnitToken or plate.UnitFrame and plate.UnitFrame.unit
    if safe(unit)and type(unit)=='string'then
     local ok,object=pcall(UnitIsGameObject,unit);local got,name=pcall(UnitName,unit)
-    if ok and safe(object)and object and got and G.Resolve(name)then
-     local glow=glows[plate]
-     if not glow then
-      glow=CreateFrame('Frame');glow:SetParent(plate);glow:SetSize(130,120);glow:SetPoint('CENTER',plate,'BOTTOM',0,-85);glow:EnableMouse(false);glow.parts={}
-      for i=1,20 do local t=glow:CreateTexture(nil,'OVERLAY');t:SetTexture('Interface/CastingBar/UI-CastingBar-Spark');t:SetSize(12+i%3*3,20+i%4*3);t:SetVertexColor(1,.9,.45);if t.SetBlendMode then t:SetBlendMode('ADD')end;glow.parts[i]=t end
-      glow:SetScript('OnUpdate',function(self,dt)
-       if combat()then self:Hide();return end
-       self.wait=(self.wait or 0)+dt;if self.wait<.033 then return end;self.wait=0
-       local now=GetTime()
-       for i,t in ipairs(self.parts)do local phase=now*.7+i*2.39996;t:ClearAllPoints();t:SetPoint('CENTER',self,'CENTER',math.sin(phase)*54,math.cos(phase*1.37)*48);t:SetAlpha(.3+.7*(1+math.sin(phase*2.8))/2)end
-      end);glows[plate]=glow
+    if ok and safe(object)and object then
+     local kind
+     if got and G.Resolve(name)then kind='gather'
+     elseif C_QuestLog and C_QuestLog.UnitIsRelatedToActiveQuest then
+      local okQ,related=pcall(C_QuestLog.UnitIsRelatedToActiveQuest,unit)
+      if okQ and safe(related)and related then kind='quest' end
      end
-     seen[plate]=true;glow:Show()
+     if kind then
+      local glow=glows[plate]
+            if not glow then glow=makeGlow(plate);glows[plate]=glow end
+      glow.kind=kind
+      glow:ClearAllPoints();glow:SetPoint('CENTER',plate,'BOTTOM',0,sparkleOffset())
+      seen[plate]=true;glow:Show()
+     end
     end
    end
   end
@@ -300,14 +353,18 @@ function G.Initialize(db,get)
 end
 function G.Options()
  if not options then
-  options=CreateFrame('Frame','ForeverAssistGatherOptions',UIParent,'BackdropTemplate');options:SetSize(490,450)
+  options=CreateFrame('Frame','ForeverAssistGatherOptions',UIParent,'BackdropTemplate');options:SetSize(490,500)
   local title=options:CreateFontString(nil,'OVERLAY','TrailboundTitle');title:SetPoint('TOPLEFT',20,-20);title:SetText('Herbs and mining nodes')
-  for i,entry in ipairs({{'gatherNodeIcons','Item icons on visible minimap nodes'},{'gatherSparkles','Sparkles on nearby herb / ore objects'}})do
+  for i,entry in ipairs({{'gatherNodeIcons','Item icons on visible minimap nodes'},{'gatherSparkles','Sparkles on nearby herb / ore / quest objects'}})do
    local c=CreateFrame('CheckButton',nil,options,'UICheckButtonTemplate');c:SetPoint('TOPLEFT',20,-60-i*42)
    local label=c:CreateFontString(nil,'OVERLAY','TrailboundText');label:SetPoint('LEFT',c,'RIGHT',3,0);label:SetText(entry[2])
    c:SetScript('OnClick',function(self)settings()[entry[1]]=self:GetChecked()and true or false;G.ApplySettings()end);c:HookScript('OnShow',function(self)self:SetChecked(settings()[entry[1]]~=false)end)
   end
-  local help=options:CreateFontString(nil,'OVERLAY','TrailboundText');help:SetPoint('TOPLEFT',20,-185);help:SetWidth(440);help:SetJustifyH('LEFT');help:SetText('Keep Find Herbs or Find Minerals active. Red means your profession rank is below a known node requirement.\n\nSparkles enable Interact Key and object icons, with an all-around detection arc up to 30 yards. This does not auto-gather or increase gathering reach. Disabling sparkles restores settings the addon changed, unless you changed them yourself.\n\nScanning pauses in combat and while hovering the minimap. Unrecognized/restricted nodes stay unchanged. New beta nodes, changed skill requirements and other languages need live verification.');options:Hide()
+  local slider=CreateFrame('Slider','ForeverAssistSparkleHeight',options,'OptionsSliderTemplate');slider:SetPoint('TOPLEFT',24,-188);slider:SetSize(260,16);slider:SetMinMaxValues(-140,40);slider:SetValueStep(5);slider:SetObeyStepOnDrag(true)
+  _G[slider:GetName()..'Low']:SetText('lower');_G[slider:GetName()..'High']:SetText('higher');_G[slider:GetName()..'Text']:SetText('Sparkle height')
+  slider:SetScript('OnValueChanged',function(self,value)settings().gatherSparkleOffset=value;if G.Sparkles then pcall(G.Sparkles)end end)
+  slider:HookScript('OnShow',function(self)self:SetValue(sparkleOffset())end)
+  local help=options:CreateFontString(nil,'OVERLAY','TrailboundText');help:SetPoint('TOPLEFT',20,-235);help:SetWidth(440);help:SetJustifyH('LEFT');help:SetText('Keep Find Herbs or Find Minerals active. Red means your profession rank is below a known node requirement.\n\nSparkles enable Interact Key and object icons, with an all-around detection arc up to 30 yards. This does not auto-gather or increase gathering reach. Disabling sparkles restores settings the addon changed, unless you changed them yourself.\n\nScanning pauses in combat and while hovering the minimap. Unrecognized/restricted nodes stay unchanged. New beta nodes, changed skill requirements and other languages need live verification.');options:Hide()
  end
  ForeverAssistShowEditor(options)
 end

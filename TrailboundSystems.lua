@@ -1,5 +1,5 @@
 -- Gathering, account inventory, separated training, professions and camera.
-ForeverAssistSystems = {Version="1.9.18"}
+ForeverAssistSystems = {Version="1.9.41"}
 local S = ForeverAssistSystems
 local account, character, getSettings, currentKey
 local moneyReadyAt=0
@@ -159,10 +159,10 @@ local function BackUpInventory(key,record)
 end
 local function ResolveCharacterKey(name,realm)
     local guid=UnitGUID and UnitGUID("player")
-    local fallback=realm..":"..name
+    local fallback=ForeverAssistCharacterFallbackKey()
     -- During loading, keep using the saved GUID instead of moving it to a temporary key.
     if not guid then
-        for key,r in pairs(account.characters) do if r.name==name and r.realm==realm then return key end end
+        for key,r in pairs(account.characters) do if ForeverAssistSameCharacter(r,name,realm,ForeverAssistFullMailName and ForeverAssistFullMailName('player')) then return key end end
         return fallback
     end
     if guid~=fallback and account.characters[fallback] then
@@ -194,13 +194,13 @@ function S.Initialize(a,c,get,goldBackup)
     for key,r in pairs(account.characterBackups) do RestoreInventory(key,r) end
     for key,r in pairs(account.characters) do RestoreInventory(key,r) end
     if character.inventorySnapshot then
-        local r=character.inventorySnapshot;local key=(UnitGUID and UnitGUID("player")) or r.realm..":"..r.name
+        local r=character.inventorySnapshot;local key=(UnitGUID and UnitGUID("player")) or (r.realm..":"..(r.mailName or r.name))
         RestoreInventory(key,r)
     end
     local name=UnitName('player');local realm=GetRealmName and GetRealmName() or 'Realm'
     local ownKey=ResolveCharacterKey(name,realm)
     local own=character.goldSnapshot
-    if own and own.name==name and own.realm==realm then
+    if own and own.name==name and own.realm==realm and (not own.mailName or own.mailName==(ForeverAssistFullMailName and ForeverAssistFullMailName('player') or own.mailName)) then
         RestoreInventory(ownKey,{name=name,realm=realm,money=own.money,moneyUpdatedAt=own.updatedAt})
     elseif type(character.lastMoney)=="number" and not account.goldLedger[ownKey] then
         RestoreInventory(ownKey,{name=name,realm=realm,money=character.lastMoney,moneyUpdatedAt=0})
@@ -404,28 +404,31 @@ end
 function S.ItemLocations(id)
     local byIdentity,list={}, {}
     local me,myRealm=UnitName('player'),GetRealmName and GetRealmName()
-    local fullNames={}
-    for _,record in pairs(account.characters or {}) do if record.mailName then fullNames[tostring(record.name)..'|'..tostring(record.realm)]=record.mailName end end
-    local function entryFor(name,realm,fullName)
-        local identity=tostring(name)..'|'..tostring(realm)
+    local myFull=ForeverAssistFullMailName and ForeverAssistFullMailName('player')
+    -- Fill in missing full names from the other record for the same GUID key; never match on the first name alone.
+    local function entryFor(record,key)
+        local full=record.mailName or (key and account.characters and account.characters[key] and account.characters[key].mailName)
+        local name,realm=record.name,record.realm
+        local identity=tostring(full or name)..'|'..tostring(realm)
         local entry=byIdentity[identity]
         if not entry then
-            local shown=fullNames[identity] or fullName or name
-            if name==me and realm==myRealm and ForeverAssistFullMailName then shown=ForeverAssistFullMailName('player') or shown end
-            entry={name=(realm and realm~='' and realm~=myRealm) and (shown..' - '..ForeverAssistRealmLabel(realm)) or shown,bags=0,bank=0,mail=0,current=(name==me and realm==myRealm)}
+            local isMe=ForeverAssistSameCharacter(record,me,myRealm,myFull) or (key and key==(UnitGUID and UnitGUID('player')))
+            local shown=full or name
+            if isMe and myFull then shown=myFull end
+            entry={name=(realm and realm~='' and realm~=myRealm) and (shown..' - '..ForeverAssistRealmLabel(realm)) or shown,bags=0,bank=0,mail=0,current=isMe and true or false}
             byIdentity[identity]=entry;list[#list+1]=entry
         end
         return entry
     end
-    for _,record in pairs(account.characters or {}) do
+    for key,record in pairs(account.characters or {}) do
         local count=record.items and record.items[id] or 0
-        if count>0 then entryFor(record.name,record.realm).bags=count end
+        if count>0 then entryFor(record,key).bags=count end
         local mailCount=record.mail and record.mail.items and record.mail.items[id] or 0
-        if mailCount>0 then entryFor(record.name,record.realm).mail=mailCount end
+        if mailCount>0 then entryFor(record,key).mail=mailCount end
     end
-    for _,bankRecord in pairs(account.bankCharacters or {}) do
+    for key,bankRecord in pairs(account.bankCharacters or {}) do
         local count=BankCount(bankRecord,id)
-        if count>0 then entryFor(bankRecord.name,bankRecord.realm,bankRecord.mailName).bank=count end
+        if count>0 then entryFor(bankRecord,key).bank=count end
     end
     table.sort(list,function(a,b)
         if a.current~=b.current then return a.current end

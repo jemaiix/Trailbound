@@ -134,6 +134,19 @@ function ForeverAssistFullMailName(unit)
   end
  end
 end
+-- Characters can share a first name and differ in the second name, so identity must include the full name.
+-- Two saved records are the same character only when first name, realm AND full name agree.
+function ForeverAssistSameCharacter(record,name,realm,fullName)
+ if type(record)~='table' or record.name~=name or record.realm~=realm then return false end
+ local saved=record.mailName
+ if saved and fullName then return saved==fullName end
+ return saved==nil and fullName==nil
+end
+-- Stable id used before the client reports a GUID: realm plus the full name, never the first name alone.
+function ForeverAssistCharacterFallbackKey()
+ local name=UnitName and UnitName('player') or '?'
+ return (GetRealmName and GetRealmName() or 'Realm')..':'..(ForeverAssistFullMailName and ForeverAssistFullMailName('player') or name)
+end
 function ForeverAssistNameDebug()
  for _,c in ipairs(nameCandidates('player')) do print('|cffd2b077Trailbound name:|r '..c.source..' = "'..tostring(c.value)..'"') end
  print('|cffd2b077Trailbound name:|r chosen = "'..tostring(ForeverAssistFullMailName('player'))..'"')

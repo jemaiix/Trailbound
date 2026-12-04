@@ -214,6 +214,105 @@ When reporting a problem, include your Trailbound version (`/tb version`), the s
 ## 1.9.4
 - Reverted the battleground workarounds that did not help: the square minimap, minimap layout and chat hooks work normally inside battlegrounds/arenas again.
 
+## 1.9.41
+
+- Right-click a pinned slot window for a small menu with its own size slider and pop-up side (Same as settings / Automatic / Right / Left / Up / Down). The settings page values are now the defaults for windows that have no setting of their own. The settings page also explains pinning and these options.
+
+## 1.9.40
+
+- Pinned slot windows: new "Pinned window size" slider (PvP & character settings).
+- Swap pop-up direction: a button in the same settings page cycles Automatic / Right / Left / Up / Down. Automatic opens toward the middle of the character window, and for pinned windows toward whichever side of the screen has more room.
+
+## 1.9.39
+
+- Gear swap pop-up only lists armor your character can wear (cloth/leather/mail/plate by class and level, shields and class relics too). Weapons are not filtered by proficiency.
+- The pop-up now starts with an empty "Unequip" slot that moves the equipped item into your bags (also queued during combat).
+- Alt+right-click an equipped item slot in the character window to pin it as its own small window. Drag to move; pinned windows snap together edge to edge; hover one for the same swap pop-up; Alt+right-click it to close. Positions are remembered.
+- Trade and mail: after right-clicking an item into a trade or mail attachment, right-click the same spot again to add the next copy of that item from your bags, once per click. `/tb multisend` turns this off.
+
+## 1.9.38
+
+- Fixed the gear swap pop-up not appearing: the client has no global `GetItemInfo`, so the bag scan errored on every hover. It now uses `C_Item.GetItemInfo`.
+
+## 1.9.37
+
+- Gear swap pop-up: more robust item detection (falls back to other item info calls), the slot hooks are re-applied whenever the character window updates, and a new `/tb flyoutdebug` command reports what it sees (slot buttons hooked, hovers seen, candidates per slot, last error).
+
+## 1.9.36
+
+- Gear swap pop-up now also works on shirt and tabard slots.
+- In combat you can still pick an item in the pop-up: the slot shows "Queued" and the item is equipped automatically when combat ends (several slots can be queued at once; if the item left your bags, you get a message instead).
+
+## 1.9.35
+
+- Gear swap pop-up on the character window (C): hover an equipped item and a small panel opens beside it with the matching items from your bags (sorted by item level, with the level shown on each icon, full tooltip on hover). Click one to equip it in that slot. Not in combat. Turn it off under PvP & character.
+
+## 1.9.34
+
+- Search in the saved bank window: type an item name (or item ID) in the new search box. Matching items get a yellow glow and the rest dim; tabs that hold a match are marked. A line at the bottom lists every saved character that has the item, with how many are in their bags and bank.
+- The saved window can now show another character's bags as well: use the "Showing: Bank / Bags" button next to the character picker.
+
+## 1.9.33
+
+- Fixed left-click and drag on items in the reagent drawer: the click handler ran on both mouse press and release (added in 1.9.18 for the secure right-click), so a left click picked the item up and immediately put it back. It now acts only on release.
+
+## 1.9.32
+
+- Salt Shaker reminder made more robust: it now also understands cooldown data returned as a table. `/tb crafts` shows why a Salt Shaker / Mooncloth / Arcanite reminder is or is not showing (item in bags, cooldown, profession skill, capital city).
+
+## 1.9.31
+
+- Object sparkles redone: a ring of lights chases around the herb / ore, sparks orbit the other way, stars twinkle on the ring and a pulse radiates outwards. It now sits around the object instead of below it, with a Sparkle height slider in Professions > Herbs and mining nodes if it needs nudging for your camera. Quest objects get the effect too (blue instead of gold).
+
+## 1.9.30
+
+- Leveling path window redone: smaller (three rows of icons), each icon is cut out cleanly and drawn by the addon with its own frame and level number instead of one big screenshot. Tooltips show the level, which point of the talent it is and whether it is taken, current or coming up. Icons already taken are dimmed and the current talent has a green outline. A Hide / Show button in the title bar collapses the window to a slim bar (remembered).
+
+## 1.9.29
+
+- Buff reminders: the Lodestone camp buff now covers Blessing of Might for paladins (camp buffs are variants of class buffs and do not stack with them). Camp-buff tooltips are also read more widely (stack / replace / override / variant wording). `/tb buffdebug` lists your buffs and the stacking text the addon read from each.
+
+## 1.9.28
+
+- Leveling path: the outline was one talent too far ahead. It now marks the talent for your latest spent point (level + Talented ranks), or the next talent to take when you have unspent points.
+
+## 1.9.27
+
+- Characters that share a first name but have different second names are now kept apart: saved bags, bank, gold, item tooltips (account items), the Forget character button and the Mooncloth/Arcanite recipe memory no longer match characters by first name alone. Saved records only count as the same character when the full name matches (or the game GUID, which is used whenever available).
+
+## 1.9.26
+
+- Leveling path: tries to read the Talented rank automatically from the Legacy system (Y window) so no command is needed. `/tb pathdebug` lists the Legacy functions the client exposes and which one gave the rank. `/tb talented N` remains only as a last-resort fallback.
+
+## 1.9.25
+
+- Leveling path: understands the legacy talent "Talented" (up to 5 ranks, talent points start at level 5 instead of 10). The outline marks the next talent after the points you really have (level - 9 + Talented ranks, minus unspent points when the client reports them). Talented is detected from the talent trees when possible; otherwise set it with `/tb talented 0-5`. `/tb pathdebug` shows what the client reports.
+
+## 1.9.24
+
+- Leveling path: reads the talent points you have actually spent in the talent trees. The green outline now marks the next talent to take after your spent points (not just your level), the panel shows the points spent, and the build matching your most-used tree is preselected when you have not chosen one. If the client cannot report points it falls back to your level.
+
+## 1.9.23
+
+- Leveling path: pictures now assigned as you specified (Rogue Combat, Druid Feral, Hunter Beast Mastery, Mage Arcane / Frost AoE / Frost, Paladin Retribution, Priest Shadow 10-39 and 40-60, Shaman Enhancement, Warrior Protection, Warlock Affliction / Demonology).
+
+## 1.9.22
+
+- The leveling path panel now also opens for classes that have no picture yet (currently Shaman) and says so, instead of staying hidden.
+
+## 1.9.21
+
+- Fixed the Mooncloth / Arcanite Bar reminder showing for characters without the profession: it now also requires Tailoring (230+) or Alchemy (275+) on the character.
+- Leveling path: also recognises the combined spells window, and `/tb pathdebug` reports why the panel is not showing. Classes without a picture (currently Shaman) show no panel.
+
+## 1.9.20
+
+- New: while you are below the maximum level, opening the talent window (N) shows a suggested leveling path beside it, with the talent to take at your current level outlined. Classes with several builds get a build selector; the priest path has a 10-39 picture and a second one for the respec at 40. The pictures live in Media/Paths and the class/build mapping is the PATHS table at the top of TrailboundPaths.lua. Switch it off with the new PvP & character option or `/tb path`.
+
+## 1.9.19
+
+- Vendor junk sale: added `/tb sellcheck` (run at an open vendor) that shows why items are skipped, and the sale now reports it when the game blocks the sell call instead of silently doing nothing.
+
 ## 1.9.18
 
 - Reagent drawer: right-click (sell at a vendor, use, post) now works. The slot buttons only listened for mouse-up, but the game acts on mouse-down by default, so the click was never delivered. They now listen to both and use the secure item action for the slot.

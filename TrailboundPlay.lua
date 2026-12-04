@@ -1,6 +1,6 @@
 -- Original utility UI; no third-party addon code is embedded.
 ForeverAssistPlay = {}
-ForeverAssistPlay.Version='1.9.18'
+ForeverAssistPlay.Version='1.9.41'
 local P=ForeverAssistPlay
 local account,character,settings
 local function say(s) print('|cffd2b077Trailbound:|r '..s) end
@@ -74,6 +74,11 @@ function P.PaladinReminder(auras,conflicts)
    local target=mine and own or foreign
    target[e.family]=math.max(target[e.family] or 0,e.level)
   end
+ end
+ -- Camp buffs are variants of class buffs and do not stack with them: the Lodestone (Mining, +melee attack power) replaces Blessing of Might.
+ for _,a in ipairs(auras or {}) do
+  local aname=type(a.name)=='string' and (not issecretvalue or not issecretvalue(a.name)) and a.name:lower() or ''
+  if aname:find('lodestone',1,true) then foreign.might=math.max(foreign.might or 0,999) end
  end
  -- Camp buffs (mana well, fish bowl...) that say they do not stack with a blessing cover that blessing.
  if type(conflicts)=='string' and conflicts~='' then
@@ -864,8 +869,10 @@ local function reagentTooltip(self)
  GameTooltip:SetOwner(self,'ANCHOR_RIGHT')
  if pcall(GameTooltip.SetBagItem,GameTooltip,REAGENT_BAG,self.slot) then GameTooltip:Show() else GameTooltip:Hide() end
 end
-local function reagentClick(self,mouse)
- if combat() then return end
+local function reagentClick(self,mouse,down)
+ -- The button listens to both key phases for the secure right-click; picking an item up must only happen on release,
+ -- otherwise a click picks the item up on press and puts it straight back on release.
+ if down or combat() then return end
  local C=C_Container
  -- Right-click (use / post to the auction house / sell) is handled by the secure button itself; calling
  -- UseContainerItem from addon code is blocked by the game and cannot place items in the auction house.

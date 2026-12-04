@@ -1,5 +1,5 @@
 -- Additional reminder rules. All aura fields come through the restricted-aura guard.
-ForeverAssistReminders={Version='1.9.18'}
+ForeverAssistReminders={Version='1.9.41'}
 local R=ForeverAssistReminders
 local function safe(v) return not issecretvalue or not issecretvalue(v) end
 local abilityCache,selectedCache={},{}
@@ -382,12 +382,45 @@ end
 
 -- Cooldown crafts: in a capital city, remind when a long-cooldown craft is ready again.
 -- Mooncloth (tailoring) and Transmute: Arcanite Bar (alchemy). Only for characters that know the recipe.
+-- profession = the spell id of the profession itself (Tailoring 3908, Alchemy 2259); minSkill is the skill the recipe needs.
 local craftCooldowns={
- {spell=18560,item=14342,label='Mooncloth ready',short='Mooncloth',fallbackIcon=132895},
- {spell=17187,item=12360,label='Arcanite Bar transmute ready',short='Arcanite',fallbackIcon=135811},
+ {spell=18560,item=14342,label='Mooncloth ready',short='Mooncloth',fallbackIcon=132895,profession=3908,minSkill=230},
+ {spell=17187,item=12360,label='Arcanite Bar transmute ready',short='Arcanite',fallbackIcon=135811,profession=2259,minSkill=275},
 }
+-- Skill rank in a profession: a number (0 if the character does not have it), or nil when the client cannot tell.
+local function professionRank(professionSpell)
+ local wanted=spellName(professionSpell)
+ if not wanted then return nil end
+ local seen=false
+ if GetNumSkillLines and GetSkillLineInfo then
+  local ok,count=pcall(GetNumSkillLines)
+  if ok and type(count)=='number' then
+   seen=true
+   for i=1,count do
+    local got,name,header,_,rank=pcall(GetSkillLineInfo,i)
+    if got and safe(name) and name==wanted and not header and type(rank)=='number' then return rank end
+   end
+  end
+ end
+ if GetProfessions and GetProfessionInfo then
+  local ok,a,b,c,d,e=pcall(GetProfessions)
+  if ok then
+   seen=true
+   for _,index in ipairs({a,b,c,d,e}) do
+    if index then
+     local got,name,_,rank=pcall(GetProfessionInfo,index)
+     if got and safe(name) and name==wanted and type(rank)=='number' then return rank end
+    end
+   end
+  end
+ end
+ return seen and 0 or nil
+end
 local recipeSeen={}
-local function playerKey() local name=UnitName and UnitName('player');return name or '?' end
+local function playerKey()
+ local guid=UnitGUID and UnitGUID('player');if guid then return guid end
+ local name=UnitName and UnitName('player');return (ForeverAssistFullMailName and ForeverAssistFullMailName('player')) or name or '?'
+end
 local function craftStore()
  local s=ForeverAssistPlay and ForeverAssistPlay.Settings and ForeverAssistPlay.Settings()
  if type(s)~='table' then return {} end
@@ -433,15 +466,33 @@ local function cooldownReady(id)
 end
 local SALT_SHAKER=15846
 -- The Salt Shaker is an item: its cooldown belongs to the item, which has to be in the bags.
-local function saltShakerReady()
+local function saltShakerState()
  local count=C_Item and C_Item.GetItemCount or GetItemCount
- if not count then return false end
- local ok,n=pcall(count,SALT_SHAKER,false);if not ok or not safe(n) or type(n)~='number' or n<=0 then return false end
+ if not count then return false,'no item count API' end
+ local ok,n=pcall(count,SALT_SHAKER,false)
+ if not ok or not safe(n) or type(n)~='number' then return false,'item count unreadable' end
+ if n<=0 then return false,'no Salt Shaker in bags' end
  local start,duration
- if C_Item and C_Item.GetItemCooldown then local got,a,b=pcall(C_Item.GetItemCooldown,SALT_SHAKER);if got then start,duration=a,b end
- elseif GetItemCooldown then local got,a,b=pcall(GetItemCooldown,SALT_SHAKER);if got then start,duration=a,b end end
- if type(start)~='number' or type(duration)~='number' or not safe(start) or not safe(duration) then return false end
- return duration<=1.5 or start+duration<=GetTime()
+ local function take(a,b)
+  if type(a)=='table' and safe(a) then start,duration=a.startTime or a.start,a.duration else start,duration=a,b end
+ end
+ if C_Item and C_Item.GetItemCooldown then local got,a,b=pcall(C_Item.GetItemCooldown,SALT_SHAKER);if got then take(a,b) end end
+ if start==nil and GetItemCooldown then local got,a,b=pcall(GetItemCooldown,SALT_SHAKER);if got then take(a,b) end end
+ if type(start)~='number' or type(duration)~='number' or not safe(start) or not safe(duration) then return false,'cooldown unreadable' end
+ if duration<=1.5 or start+duration<=GetTime() then return true,'ready' end
+ return false,'on cooldown ('..math.ceil((start+duration-GetTime())/3600)..'h left)'
+end
+local function saltShakerReady() return (saltShakerState()) end
+function R.CraftDebug()
+ local function say(t) print('|cffd2b077Trailbound crafts:|r '..t) end
+ local ready,why=saltShakerState()
+ say('Salt Shaker: '..why)
+ local store=craftStore()
+ for _,c in ipairs(craftCooldowns) do
+  local rank=professionRank(c.profession)
+  say(c.label..': skill='..tostring(rank)..' (needs '..c.minSkill..') recipeKnown='..tostring(known(c.spell) or store[c.spell] or false)..' ready='..tostring(cooldownReady(c.spell)))
+ end
+ say('In a capital city: '..tostring(ForeverAssistReminders and ForeverAssistReminders.InCapital and ForeverAssistReminders.InCapital()))
 end
 function R.CraftCooldowns()
  local list={}
@@ -450,7 +501,10 @@ function R.CraftCooldowns()
   list[#list+1]={label='Salt Shaker ready',shortLabel='Salt',icon=(C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(SALT_SHAKER)) or 134334}
  end
  for _,c in ipairs(craftCooldowns) do
-  if (known(c.spell) or store[c.spell]) and cooldownReady(c.spell) then
+  local rank=professionRank(c.profession)
+  -- Needs the profession at a high enough skill; when the client cannot report skills, fall back to the recipe check alone.
+  local qualified=(rank==nil) or rank>=c.minSkill
+  if qualified and (known(c.spell) or store[c.spell]) and cooldownReady(c.spell) then
    local icon=C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(c.item) or c.fallbackIcon
    list[#list+1]={label=c.label,shortLabel=c.short,icon=icon or c.fallbackIcon}
   end

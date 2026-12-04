@@ -1,4 +1,4 @@
-ForeverAssistBuffRulesVersion="1.9.18"
+ForeverAssistBuffRulesVersion="1.9.41"
 -- Selected important active buffs. Passive talents, debuffs and forms are excluded; Plainsrunning tracks its active stacking aura.
 ForeverAssistImportantBuffs = {
  [14751] = "offense", -- Inner Focus: active until consumed, no duration.

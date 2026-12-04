@@ -44,14 +44,14 @@ function E.CanForgetCharacter(key)
     local r=(account.characters or {})[key] or (account.bankCharacters or {})[key] or (account.goldLedger or {})[key] or (account.characterBackups or {})[key]
     if not r then return false end
     local name,realm=UnitName("player"),GetRealmName()
-    return not (r.name==name and r.realm==realm) and key~=(UnitGUID and UnitGUID("player"))
+    return not ForeverAssistSameCharacter(r,name,realm,ForeverAssistFullMailName and ForeverAssistFullMailName("player")) and key~=(UnitGUID and UnitGUID("player"))
 end
 function E.ForgetCharacter(key)
     if not E.CanForgetCharacter(key) then Print("Select an offline character to forget.");return false end
     local r=(account.characters or {})[key] or (account.bankCharacters or {})[key] or (account.goldLedger or {})[key] or (account.characterBackups or {})[key]
     for _,field in ipairs({"characters","bankCharacters","goldLedger","characterBackups"}) do
         for id,entry in pairs(account[field] or {}) do
-            if id==key or entry.name==r.name and entry.realm==r.realm then account[field][id]=nil end
+            if id==key or ForeverAssistSameCharacter(entry,r.name,r.realm,r.mailName) then account[field][id]=nil end
         end
     end
     if ForeverAssistSystems then ForeverAssistSystems.RefreshInventory();ForeverAssistSystems.RefreshGoldDisplays() end
@@ -254,6 +254,30 @@ local function SaleTick(elapsed)
     if (missing or locked) and sale.elapsed < 10 then return end
     StopSale(missing and "Some item prices are still loading. Try Sell again." or nil)
 end
+-- Report why nothing (or not everything) sells: /tb sellcheck at an open vendor.
+function E.SellDiagnostics()
+ local function say(text) Print(text) end
+ local settings=getSettings()
+ say('Auto-sell setting: '..(settings.sellJunk and 'on' or 'OFF')..'; vendor open: '..(MerchantOpen() and 'yes' or 'NO')..'; in combat: '..(InCombatLockdown() and 'yes' or 'no')..'; sale running: '..(sale and 'yes' or 'no'))
+ local list,missing=E.ScanJunk(true)
+ local total,locked,noValue,noPrice=#list,0,0,0
+ for _,row in ipairs(list) do
+  if row.locked then locked=locked+1 end
+  if row.noValue then noValue=noValue+1 end
+  if not row.price or row.price<=0 then noPrice=noPrice+1 end
+ end
+ say('Gray items the sale would handle: '..total..' (locked '..locked..', no vendor value '..noValue..', price unknown or zero '..noPrice..').')
+ if missing then say('Some item prices are not loaded yet; open the bags once and try again.') end
+ say('Blocked by the game while selling: '..(E.lastBlocked or 'nothing seen')..'.')
+end
+local blockWatcher=CreateFrame('Frame')
+pcall(blockWatcher.RegisterEvent,blockWatcher,'ADDON_ACTION_BLOCKED')
+blockWatcher:SetScript('OnEvent',function(_,_,addon,func)
+ if addon=='Trailbound' and type(func)=='string' and (func:find('UseContainerItem') or func:find('ContainerItem')) then
+  E.lastBlocked=func
+  if sale then StopSale('Selling was blocked by the game ('..func..'). Run /tb sellcheck and send me the result.') end
+ end
+end)
 function E.AddCursorJunk()
     local kind, id = GetCursorInfo()
     if kind ~= "item" or not id then return end
