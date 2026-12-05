@@ -214,6 +214,10 @@ When reporting a problem, include your Trailbound version (`/tb version`), the s
 ## 1.9.4
 - Reverted the battleground workarounds that did not help: the square minimap, minimap layout and chat hooks work normally inside battlegrounds/arenas again.
 
+## 1.9.50
+
+- Faster profession window (and other windows) with TradeSkillMaster loaded: the TSM window search no longer re-reads every large window's contents several times per second (windows judged not to be TSM are skipped for five seconds), and a Blizzard window now stays hidden for at most 0.3 s while waiting for a TSM window, instead of 0.8 s.
+
 ## 1.9.49
 
 - TSM window hiding reworked: only the matching Blizzard window is faded (a TSM mail window no longer hides the profession window; the kind is read from the TSM window's tab labels), and a Blizzard window is hidden the moment it opens instead of flashing for a moment first (it is released after under a second if no TSM window appears).

@@ -1,6 +1,6 @@
 -- Suggested leveling path shown beside the talent window (N) for characters below the maximum level.
 -- The icon cells are in Media/Paths and the per-level icons in TrailboundPathData.lua. EDIT THE PATHS TABLE BELOW to change which picture belongs to which class/build.
-ForeverAssistPaths={Version='1.9.49'}
+ForeverAssistPaths={Version='1.9.50'}
 local P=ForeverAssistPaths
 local function cfg() return ForeverAssistPlay and ForeverAssistPlay.Settings and ForeverAssistPlay.Settings() or {} end
 -- Icons per level come from ForeverAssistPathData (TrailboundPathData.lua); the icon cells are in Media/Paths/iconsNN.tga.

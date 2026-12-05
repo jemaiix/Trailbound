@@ -2,7 +2,7 @@
 -- invisible so you are not looking at two of them. It is only faded, not closed, because TSM needs the
 -- game's own window to stay open underneath. Anything Trailbound adds inside those windows fades with them.
 -- Only the kind that matches is faded: a TSM mail window does not hide the profession window.
-ForeverAssistTSM={Version='1.9.49'}
+ForeverAssistTSM={Version='1.9.50'}
 local T=ForeverAssistTSM
 T.lastError=nil
 local function cfg() return ForeverAssistPlay and ForeverAssistPlay.Settings and ForeverAssistPlay.Settings() or {} end
@@ -11,12 +11,13 @@ local KINDS={
  crafting={'ProfessionsFrame','TradeSkillFrame','CraftFrame'},
  mail={'MailFrame'},
 }
-local GRACE=.8
+local GRACE=.3
 local faded={}    -- frame -> true while we hold it at alpha 0
 local grace={}    -- frame -> time until which a freshly opened window stays hidden while TSM decides
 local windows={}  -- TSM window frame -> {kind=..., at=time}
 local lastScan=0
 local hooked={}
+local notTSM={}   -- frame -> time it was last judged not to be a TSM window (skipped for a while: scanning is costly)
 
 -- TSM's windows are recognised by the "WoW UI" button in their title bar; the kind comes from their tab labels.
 local function texts(frame,set,depth)
@@ -53,9 +54,11 @@ local function refreshWindows(force)
  if not force and now-lastScan<.5 then return end
  lastScan=now
  for _,f in ipairs({UIParent:GetChildren()}) do
-  if not windows[f] then
-   local ok,hit=pcall(function() if candidate(f) then local k=kindOfWindow(f);return k end end)
-   if not ok then T.lastError=hit elseif hit then windows[f]={kind=hit,at=now} end
+  if not windows[f] and not (notTSM[f] and now-notTSM[f]<5) then
+   local ok,hit=pcall(function() if candidate(f) then local k=kindOfWindow(f);return k or false end end)
+   if not ok then T.lastError=hit
+   elseif hit then windows[f]={kind=hit,at=now}
+   elseif hit==false then notTSM[f]=now end
   end
  end
 end
